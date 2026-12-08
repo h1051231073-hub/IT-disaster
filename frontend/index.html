@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EWS Banjir Kabupaten Sintang — Command Center (SIMULASI)</title>
+  <meta name="description" content="Dashboard Command Center Sistem Peringatan Dini Banjir DAS Kapuas Kabupaten Sintang (SK3104).">
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Langsung ke konten utama</a>
+
+  <!-- 1. DISCLAIMER WAJIB PROTOTIPE & SIMULASI -->
+  <div class="disclaimer-bar" role="region" aria-label="Pemberitahuan prototipe simulasi">
+    <div class="disclaimer-inner">
+      <span class="badge-simulasi-strong">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 19h20L12 2zm0 5l6.5 11h-13L12 7zm-1 4v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
+        SIMULASI • SK3104
+      </span>
+      <p class="disclaimer-text">
+        <strong>Prototipe pembelajaran. Bukan sistem resmi.</strong> Data sensor ultrasonik berlabel <strong>SIMULASI</strong>.
+      </p>
+      <span class="timezone-pill" id="wib-clock" title="Waktu disimpan UTC di PostGIS, ditampilkan WIB">
+        --:--:-- WIB
+      </span>
+    </div>
+  </div>
+
+  <!-- 2. HEADER RINGKAS FOKUS SINTANG -->
+  <header class="cmd-header">
+    <div class="cmd-header-top">
+      <div class="brand-block">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 15c2.2 0 2.8-1.5 4.5-1.5S9.8 15 12 15s2.8-1.5 4.5-1.5S18.8 15 21 15v2c-2.2 0-2.8-1.5-4.5-1.5S14.2 17 12 17s-2.8-1.5-4.5-1.5S5.2 17 3 17v-2zm0-5c2.2 0 2.8-1.5 4.5-1.5S9.8 10 12 10s2.8-1.5 4.5-1.5S18.8 10 21 10v2c-2.2 0-2.8-1.5-4.5-1.5S14.2 12 12 12s-2.8-1.5-4.5-1.5S5.2 12 3 12v-2zm9-7l4 4h-3v2h-2V7H8l4-4z"/></svg>
+        </div>
+        <div>
+          <div class="brand-kicker">PUSDALOPS BPBD • KABUPATEN SINTANG</div>
+          <h1 class="brand-title">Peringatan Dini Banjir DAS Kapuas–Melawi</h1>
+        </div>
+      </div>
+
+      <div class="preview-controls">
+        <label class="control-group">
+          <span class="control-label">Sumber / Pratinjau</span>
+          <select id="scenario-select" class="control-select">
+            <option value="siaga_rising">Simulasi: Siaga (Kenaikan Debit)</option>
+            <option value="normal">Simulasi: Normal (Stabil)</option>
+            <option value="r5_mqtt_down">Simulasi Uji R5: Putus Link MQTT</option>
+            <option value="api_source_failed">Simulasi: API GloFAS/BMKG Timeout</option>
+            <option value="awas_critical">Simulasi: Awas (Risiko Tinggi)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Status Keputusan Utama + Kesegaran Sumber -->
+    <div class="cmd-status-strip">
+      <div id="overall-decision-banner" class="decision-banner status-siaga" role="status" aria-live="polite">
+        <span class="status-badge" id="overall-status-badge">
+          <span class="status-icon" aria-hidden="true">◆</span>
+          <span id="overall-status-text">SIAGA</span>
+        </span>
+        <div class="decision-copy">
+          <div class="decision-headline" id="overall-decision-headline">Memuat status Sintang...</div>
+          <div class="decision-sub" id="overall-decision-sub">Update terakhir: -- WIB</div>
+        </div>
+      </div>
+
+      <div class="freshness-panel" aria-label="Kesegaran data sumber">
+        <div class="freshness-header">
+          <span class="freshness-title">Kesegaran Sumber (WIB)</span>
+          <span class="postgis-note" id="data-mode-badge">PostGIS SRID 4326</span>
+        </div>
+        <div class="freshness-pills" id="freshness-pills"></div>
+      </div>
+    </div>
+
+    <!-- Banner Gangguan / Putus Link (Bukan Peta Kosong) -->
+    <div id="degraded-banner" class="degraded-banner hidden" role="alert">
+      <div class="degraded-icon" aria-hidden="true">⚠</div>
+      <div class="degraded-body">
+        <strong id="degraded-title">Peringatan Gangguan Sumber Data</strong>
+        <p id="degraded-message"></p>
+      </div>
+      <button type="button" id="btn-recover-r5" class="btn-recover hidden">
+        Pulihkan &amp; Sinkron Antrean
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="dashboard-main">
+    <!-- 3. 4 KARTU KPI RINGKAS -->
+    <section aria-label="Ringkasan Indikator Utama">
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- 4. AREA UTAMA: PETA SINTANG (>= 50% LAYAR) + ANTREAN ALERT PRIORITAS -->
+    <section class="command-split" aria-label="Peta Sintang dan Antrean Alert">
+      <article class="panel map-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Peta Banjir Sintang (Saka Tiga Kapuas–Melawi)</h2>
+            <p class="panel-subtitle">Sensor SIMULASI, zona buffer 1 km, genangan, kelurahan terdampak, dan fasilitas evakuasi.</p>
+          </div>
+          <div id="map-ml-overlay-pill"></div>
+        </div>
+
+        <div class="map-toolbar" role="toolbar" aria-label="Filter layer peta">
+          <label class="layer-toggle"><input type="checkbox" data-layer="nodes" checked> Node <span class="mini-sim">SIMULASI</span></label>
+          <label class="layer-toggle"><input type="checkbox" data-layer="glofas" checked> GloFAS ±5km</label>
+          <label class="layer-toggle"><input type="checkbox" data-layer="buffer" checked> Buffer 1km</label>
+          <label class="layer-toggle"><input type="checkbox" data-layer="inundation" checked> Genangan</label>
+          <label class="layer-toggle"><input type="checkbox" data-layer="villages" checked> Kelurahan</label>
+          <label class="layer-toggle"><input type="checkbox" data-layer="facilities" checked> Fasilitas</label>
+          <button type="button" id="btn-reset-map" class="btn-xs">Reset Zoom</button>
+        </div>
+
+        <div class="map-stage">
+          <div id="kapuas-map" class="map-canvas" role="application" aria-label="Peta interaktif EWS banjir Sintang"></div>
+
+          <div id="map-stale-chip" class="map-stale-chip hidden">
+            <span aria-hidden="true">⚠</span>
+            <span id="map-stale-text">Menampilkan data terakhir</span>
+          </div>
+
+          <aside class="map-legend" aria-label="Legenda peta">
+            <div class="legend-item"><span class="sym sym-node">●</span> Node Ultrasonik (<strong>SIMULASI</strong>)</div>
+            <div class="legend-item"><span class="sym sym-glofas">■</span> Sel Grid GloFAS (±5 km)</div>
+            <div class="legend-item"><span class="sym sym-buffer">◌</span> Zona <code>ST_Buffer</code> (1 km)</div>
+            <div class="legend-item"><span class="sym sym-flood">▧</span> Poligon Genangan</div>
+            <div class="legend-item"><span class="sym sym-village">⬠</span> Kelurahan Terdampak</div>
+            <div class="legend-item"><span class="sym sym-facility">✚</span> RS / Sekolah / Posko</div>
+          </aside>
+        </div>
+      </article>
+
+      <aside class="panel alerts-panel" aria-label="Antrean alert berurutan prioritas">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title-row">
+              <h2>Antrean Alert Prioritas</h2>
+              <span class="tag-count" id="alert-total-badge">0</span>
+            </div>
+            <p class="panel-subtitle">Urutan Awas &gt; Siaga &gt; Waspada (format 5 hal).</p>
+          </div>
+        </div>
+
+        <div class="alert-summary-bar" id="alert-summary-bar"></div>
+
+        <div class="alert-filter-row" role="tablist" aria-label="Filter jalur alert">
+          <button type="button" class="filter-chip active" data-alert-filter="all" role="tab" aria-selected="true">Semua</button>
+          <button type="button" class="filter-chip" data-alert-filter="local" role="tab" aria-selected="false">Lokal (SIMULASI)</button>
+          <button type="button" class="filter-chip" data-alert-filter="forecast" role="tab" aria-selected="false">Prediksi 3 Hari</button>
+        </div>
+
+        <div class="alerts-list" id="alerts-list"></div>
+      </aside>
+    </section>
+
+    <!-- 5. DUA JALUR BERDAMPINGAN (RINGKAS) -->
+    <section aria-label="Grafik dua jalur pemantauan">
+      <div class="tracks-grid">
+        <article class="panel track-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title-row">
+                <h2>Jalur 1: Muka Air Lokal</h2>
+                <span class="badge-inline-sim">SIMULASI (ESP32 + HC-SR04)</span>
+              </div>
+              <p class="panel-subtitle">Alarm lokal mandiri tanpa cloud; tidak masuk ke model prediksi 3 hari.</p>
+            </div>
+          </div>
+          <div class="track-body">
+            <div class="chart-card">
+              <div class="chart-header">
+                <span class="chart-title">Tinggi Muka Air Terakhir (cm)</span>
+                <div class="chart-legend-inline">
+                  <span class="leg-awas">― Awas</span>
+                  <span class="leg-siaga">― Siaga</span>
+                  <span class="leg-waspada">― Waspada</span>
+                </div>
+              </div>
+              <div id="edge-chart-container" class="chart-svg-wrap"></div>
+            </div>
+            <div class="resilience-box" id="edge-resilience-box"></div>
+          </div>
+        </article>
+
+        <article class="panel track-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title-row">
+                <h2>Jalur 2: Prediksi Banjir 3 Hari</h2>
+                <span class="tag-mock-api">GloFAS + BMKG + Random Forest</span>
+              </div>
+              <p class="panel-subtitle">Peluang debit Sungai Kapuas di Sintang melewati ambang P90 (4.414,7 m³/s).</p>
+            </div>
+          </div>
+          <div class="track-body">
+            <div class="chart-card">
+              <div class="chart-header">
+                <span class="chart-title">Debit Sungai &amp; Hujan Harian</span>
+                <div class="chart-legend-inline">
+                  <span class="leg-debit">● Debit (m³/s)</span>
+                  <span class="leg-p90">- - Ambang P90</span>
+                  <span class="leg-rain">▮ Hujan (mm)</span>
+                </div>
+              </div>
+              <div id="forecast-chart-container" class="chart-svg-wrap"></div>
+            </div>
+            <div class="model-box" id="forecast-model-box"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. TIGA KUERI SPASIAL POSTGIS (R4) -->
+    <section aria-label="Dukungan keputusan spasial PostGIS">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Kelurahan &amp; Fasilitas Prioritas Sintang (PostGIS)</h2>
+            <p class="panel-subtitle">Klik baris tabel untuk langsung menyorot lokasi di peta Sintang.</p>
+          </div>
+          <span class="tag-tech">SRID 4326 • GiST • UTC→WIB</span>
+        </div>
+
+        <div class="spatial-tabs" role="tablist" aria-label="Pilih kueri PostGIS">
+          <button type="button" class="spatial-tab active" data-query-tab="intersects" role="tab" aria-selected="true">
+            1. Kelurahan Terdampak (<code>ST_Intersects</code>)
+          </button>
+          <button type="button" class="spatial-tab" data-query-tab="dwithin" role="tab" aria-selected="false">
+            2. Fasilitas Terdekat (<code>ST_DWithin</code>)
+          </button>
+          <button type="button" class="spatial-tab" data-query-tab="buffer" role="tab" aria-selected="false">
+            3. Zona Waspada (<code>ST_Buffer</code>)
+          </button>
+        </div>
+
+        <div class="table-wrap" id="spatial-table-container"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- 7. FOOTER RINGKAS -->
+  <footer class="cmd-footer">
+    <div class="footer-grid">
+      <div>
+        <strong>Atribusi Data:</strong>
+        Open-Meteo Flood (GloFAS) • ERA5 • BMKG • © Kontributor OpenStreetMap (ODbL) • Perangkat Node: <strong>SIMULASI (SK3104)</strong>
+      </div>
+      <div class="footer-meta">
+        <span id="footer-impl-status">Mode Pratinjau UI Lokal — siap membaca PostGIS lewat <code>api/server.py</code>.</span>
+        <span>Prototipe Pembelajaran — Bukan Sistem Resmi.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

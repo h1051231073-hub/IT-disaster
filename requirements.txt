@@ -1,0 +1,11 @@
+# Dependensi utama proyek SK3104 EWS Banjir DAS Kapuas
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.4.0
+joblib>=1.3.0
+requests>=2.31.0
+
+# MQTT & PostgreSQL/PostGIS (untuk edge/, fog/, ingest/, test/)
+paho-mqtt>=2.0.0
+psycopg2-binary>=2.9.9
+

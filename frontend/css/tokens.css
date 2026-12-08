@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Design Tokens — Command Center EWS Banjir DAS Kapuas (SK3104)
+   Prinsip:
+   - Kontras teks >= 4.5:1 di seluruh komponen (WCAG AA+)
+   - Status tidak hanya mengandalkan warna (dipasangkan ikon + label teks)
+   - Angka telemetri menggunakan tabular-nums agar stabil dibaca cepat
+   ========================================================================== */
+
+:root {
+  /* Surface & Canvas */
+  --bg-canvas: #eef2f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-header: #0f172a;
+  --bg-header-elevated: #1e293b;
+
+  /* Borders */
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --border-header: #334155;
+
+  /* Typography Colors (Verified >= 4.5:1 on white) */
+  --text-primary: #0f172a;      /* 17.4:1 on #fff */
+  --text-secondary: #334155;    /* 10.7:1 on #fff */
+  --text-muted: #475569;        /* 7.5:1 on #fff */
+  --text-on-dark: #f8fafc;      /* 17.4:1 on #0f172a */
+  --text-on-dark-muted: #cbd5e1;/* 11.1:1 on #0f172a */
+
+  /* Brand & Technical Accents */
+  --accent-primary: #1d4ed8;    /* 6.7:1 on #fff */
+  --accent-primary-bg: #eff6ff;
+  --accent-teal: #0f766e;       /* 5.4:1 on #fff */
+  --accent-teal-bg: #f0fdfa;
+
+  /* Status Severity (Icon + Label + High Contrast) */
+  --awas-solid: #b91c1c;        /* white text = 6.4:1 */
+  --awas-text: #991b1b;         /* on #fef2f2 = 7.3:1 */
+  --awas-bg: #fef2f2;
+  --awas-border: #dc2626;
+
+  --siaga-solid: #c2410c;       /* white text = 5.1:1 */
+  --siaga-text: #9a3412;        /* on #fff7ed = 6.9:1 */
+  --siaga-bg: #fff7ed;
+  --siaga-border: #ea580c;
+
+  --waspada-solid: #854d0e;     /* white text = 7.1:1 */
+  --waspada-text: #78350f;      /* on #fef3c7 = 8.4:1 */
+  --waspada-bg: #fef3c7;
+  --waspada-border: #d97706;
+
+  --normal-solid: #15803d;      /* white text = 5.1:1 */
+  --normal-text: #14532d;       /* on #dcfce7 = 9.2:1 */
+  --normal-bg: #dcfce7;
+  --normal-border: #16a34a;
+
+  /* SIMULASI Tag (Distinct from flood severity, unmissable) */
+  --sim-strong-bg: #f59e0b;
+  --sim-strong-text: #0f172a;   /* 9.5:1 */
+  --sim-pill-bg: #e0e7ff;
+  --sim-pill-text: #1e1b4b;     /* 13.8:1 */
+  --sim-pill-border: #6366f1;
+
+  /* Typography */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.45);
+}
+

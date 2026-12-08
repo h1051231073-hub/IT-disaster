@@ -1,0 +1,256 @@
+{
+  "random_seed": 42,
+  "ambang_debit_p90_m3s": 4414.7,
+  "cost_weights": {
+    "cFP": 1,
+    "cFN": 10
+  },
+  "test_summary": {
+    "n_test_days": 1085,
+    "n_positive_test": 216,
+    "positive_rate_test": 0.1991,
+    "n_onset_candidate_days": 895,
+    "n_onset_positive_events": 40,
+    "always_zero_accuracy_baseline": 0.8009
+  },
+  "models": {
+    "random_forest": {
+      "roc_auc": 0.9898,
+      "pr_auc": 0.9676,
+      "thresholds": {
+        "0.5": {
+          "all_test": {
+            "tp": 183,
+            "fp": 10,
+            "tn": 859,
+            "fn": 33,
+            "precision": 0.9482,
+            "recall": 0.8472,
+            "f1": 0.8949,
+            "accuracy": 0.9604,
+            "total_cost": 340
+          },
+          "onset_below_thresh": {
+            "tp": 11,
+            "fp": 0,
+            "tn": 855,
+            "fn": 29,
+            "precision": 1.0,
+            "recall": 0.275,
+            "f1": 0.4314,
+            "accuracy": 0.9676,
+            "total_cost": 290
+          }
+        },
+        "0.3": {
+          "all_test": {
+            "tp": 201,
+            "fp": 37,
+            "tn": 832,
+            "fn": 15,
+            "precision": 0.8445,
+            "recall": 0.9306,
+            "f1": 0.8855,
+            "accuracy": 0.9521,
+            "total_cost": 187
+          },
+          "onset_below_thresh": {
+            "tp": 25,
+            "fp": 23,
+            "tn": 832,
+            "fn": 15,
+            "precision": 0.5208,
+            "recall": 0.625,
+            "f1": 0.5682,
+            "accuracy": 0.9575,
+            "total_cost": 173
+          }
+        },
+        "0.1": {
+          "all_test": {
+            "tp": 211,
+            "fp": 118,
+            "tn": 751,
+            "fn": 5,
+            "precision": 0.6413,
+            "recall": 0.9769,
+            "f1": 0.7743,
+            "accuracy": 0.8866,
+            "total_cost": 168
+          },
+          "onset_below_thresh": {
+            "tp": 35,
+            "fp": 104,
+            "tn": 751,
+            "fn": 5,
+            "precision": 0.2518,
+            "recall": 0.875,
+            "f1": 0.3911,
+            "accuracy": 0.8782,
+            "total_cost": 154
+          }
+        }
+      }
+    },
+    "logistic_regression": {
+      "roc_auc": 0.9899,
+      "pr_auc": 0.9654,
+      "thresholds": {
+        "0.5": {
+          "all_test": {
+            "tp": 192,
+            "fp": 18,
+            "tn": 851,
+            "fn": 24,
+            "precision": 0.9143,
+            "recall": 0.8889,
+            "f1": 0.9014,
+            "accuracy": 0.9613,
+            "total_cost": 258
+          },
+          "onset_below_thresh": {
+            "tp": 21,
+            "fp": 13,
+            "tn": 842,
+            "fn": 19,
+            "precision": 0.6176,
+            "recall": 0.525,
+            "f1": 0.5676,
+            "accuracy": 0.9642,
+            "total_cost": 203
+          }
+        },
+        "0.3": {
+          "all_test": {
+            "tp": 201,
+            "fp": 39,
+            "tn": 830,
+            "fn": 15,
+            "precision": 0.8375,
+            "recall": 0.9306,
+            "f1": 0.8816,
+            "accuracy": 0.9502,
+            "total_cost": 189
+          },
+          "onset_below_thresh": {
+            "tp": 26,
+            "fp": 29,
+            "tn": 826,
+            "fn": 14,
+            "precision": 0.4727,
+            "recall": 0.65,
+            "f1": 0.5474,
+            "accuracy": 0.952,
+            "total_cost": 169
+          }
+        },
+        "0.1": {
+          "all_test": {
+            "tp": 210,
+            "fp": 91,
+            "tn": 778,
+            "fn": 6,
+            "precision": 0.6977,
+            "recall": 0.9722,
+            "f1": 0.8124,
+            "accuracy": 0.9106,
+            "total_cost": 151
+          },
+          "onset_below_thresh": {
+            "tp": 34,
+            "fp": 78,
+            "tn": 777,
+            "fn": 6,
+            "precision": 0.3036,
+            "recall": 0.85,
+            "f1": 0.4474,
+            "accuracy": 0.9061,
+            "total_cost": 138
+          }
+        }
+      }
+    },
+    "persistence_baseline": {
+      "all_test": {
+        "tp": 176,
+        "fp": 14,
+        "tn": 855,
+        "fn": 40,
+        "precision": 0.9263,
+        "recall": 0.8148,
+        "f1": 0.867,
+        "accuracy": 0.9502,
+        "total_cost": 414
+      },
+      "onset_below_thresh": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 855,
+        "fn": 40,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "accuracy": 0.9553,
+        "total_cost": 400
+      }
+    }
+  },
+  "rf_feature_importances": [
+    {
+      "fitur": "debit_t",
+      "importance": 0.2425
+    },
+    {
+      "fitur": "debit_roll_max_3",
+      "importance": 0.1812
+    },
+    {
+      "fitur": "debit_roll_mean_3",
+      "importance": 0.1348
+    },
+    {
+      "fitur": "debit_lag1",
+      "importance": 0.1163
+    },
+    {
+      "fitur": "debit_roll_max_7",
+      "importance": 0.0745
+    },
+    {
+      "fitur": "debit_diff1",
+      "importance": 0.0587
+    },
+    {
+      "fitur": "debit_roll_mean_7",
+      "importance": 0.0415
+    },
+    {
+      "fitur": "debit_lag2",
+      "importance": 0.0391
+    },
+    {
+      "fitur": "debit_diff3",
+      "importance": 0.0267
+    },
+    {
+      "fitur": "hujan_3h",
+      "importance": 0.0247
+    },
+    {
+      "fitur": "hujan_7h",
+      "importance": 0.0234
+    },
+    {
+      "fitur": "debit_lag3",
+      "importance": 0.0178
+    },
+    {
+      "fitur": "debit_lag7",
+      "importance": 0.0109
+    },
+    {
+      "fitur": "hujan_1h",
+      "importance": 0.0079
+    }
+  ]
+}

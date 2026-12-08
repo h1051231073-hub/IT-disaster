@@ -1,0 +1,49 @@
+{
+  "kabupaten": "Kabupaten Sintang",
+  "non_consecutive_date_gaps_raw": 0,
+  "horizon_days": 3,
+  "gap_days": 3,
+  "threshold_quantile": 0.9,
+  "ambang_debit_p90_m3s": 4414.7,
+  "threshold_justification": "Persentil ke-90 debit historis GloFAS pada periode latih dipakai sebagai proksi ambang banjir (sekitar 10% hari debit tertinggi musiman) karena seri tinggi muka air lokal terkalibrasi belum tersedia.",
+  "counts": {
+    "total_valid": 4349,
+    "train": 3261,
+    "gap_excluded": 3,
+    "test": 1085
+  },
+  "date_ranges": {
+    "train": [
+      "2015-01-08",
+      "2023-12-12"
+    ],
+    "gap": [
+      "2023-12-13",
+      "2023-12-15"
+    ],
+    "test": [
+      "2023-12-16",
+      "2026-12-04"
+    ]
+  },
+  "positive_rate": {
+    "train": 0.122,
+    "test": 0.1991
+  },
+  "feature_columns": [
+    "debit_t",
+    "debit_lag1",
+    "debit_lag2",
+    "debit_lag3",
+    "debit_lag7",
+    "debit_diff1",
+    "debit_diff3",
+    "debit_roll_mean_3",
+    "debit_roll_mean_7",
+    "debit_roll_max_3",
+    "debit_roll_max_7",
+    "hujan_1h",
+    "hujan_3h",
+    "hujan_7h"
+  ]
+}
