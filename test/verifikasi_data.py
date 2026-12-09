@@ -63,8 +63,8 @@ def inspect_db(target: str) -> dict:
         "duplicates": duplicates,
         "total_alarms": int(total_alarms),
         "unsynced_rows": int(unsynced),
-        "first_recorded_utc": first_utc.isoformat() if first_utc else None,
-        "last_recorded_utc": last_utc.isoformat() if last_utc else None,
+        "first_recorded_utc": first_utc.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ") if first_utc else None,
+        "last_recorded_utc": last_utc.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ") if last_utc else None,
         "by_status": by_status,
     }
 
