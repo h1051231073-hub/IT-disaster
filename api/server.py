@@ -313,19 +313,26 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
     glofas_lat = float(glofas_rows[-1][3]) if glofas_rows else 0.075
     glofas_lon = float(glofas_rows[-1][4]) if glofas_rows else 111.475
 
-    # Model ML (prioritaskan random_forest untuk dashboard)
-    rf_pred = next((p for p in pred_rows if p[0] == "random_forest"), pred_rows[0] if pred_rows else None)
-    p90_thresh = float(rf_pred[6]) if rf_pred else 4414.7
+    # Model ML: dashboard memakai Logistic Regression (model terpilih, Bab 3)
+    lr_pred = next((p for p in pred_rows if p[0] in ("logistic_regression", "logreg")), None)
+    p90_thresh = float(lr_pred[6]) if lr_pred else 4414.7
     prob3d = {
-        "h1": int(round(float(rf_pred[1]) * 100)) if rf_pred else 0,
-        "h2": int(round(float(rf_pred[2]) * 100)) if rf_pred else 0,
-        "h3": int(round(float(rf_pred[3]) * 100)) if rf_pred else 0,
-        "persistence": 90 if (rf_pred and rf_pred[5]) else 10,
+        "h1": int(round(float(lr_pred[1]) * 100)) if lr_pred else 0,
+        "h2": int(round(float(lr_pred[2]) * 100)) if lr_pred else 0,
+        "h3": int(round(float(lr_pred[3]) * 100)) if lr_pred else 0,
+        "persistence": 90 if (lr_pred and lr_pred[5]) else 10,
     }
-    max_prob = max(prob3d["h1"], prob3d["h2"], prob3d["h3"])
+    max_prob = prob3d["h1"]
 
     # Hitung status keseluruhan (gabungan jalur lokal & prediksi 3 hari)
-    ml_status = "SIAGA" if max_prob >= 50 else ("WASPADA" if max_prob >= 30 else "NORMAL")
+    if max_prob >= 50:
+        ml_status = "AWAS"
+    elif max_prob >= 30:
+        ml_status = "SIAGA"
+    elif max_prob >= 10:
+        ml_status = "WASPADA"
+    else:
+        ml_status = "NORMAL"
     overall_status = local_status if _severity_rank(local_status) <= _severity_rank(ml_status) else ml_status
 
     # Status kesegaran sumber data
@@ -398,10 +405,10 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
             "severity": ml_status,
             "rank": _severity_rank(ml_status),
             "track": "forecast",
-            "trackLabel": "Prediksi 3 Hari • Model RF",
+            "trackLabel": "Prediksi 3 Hari • Model LogReg",
             "aggregation": f"Ambang P90 = {p90_thresh:.1f} m3/s",
-            "title": f"Probabilitas Banjir 3 Hari: {max_prob}% (H+1 {prob3d['h1']}%, H+2 {prob3d['h2']}%, H+3 {prob3d['h3']}%)",
-            "what": f"Keluaran Random Forest: {max_prob}% melampaui ambang P90",
+            "title": f"Peluang debit melewati ambang P90 dalam 3 hari: {max_prob}% (skor model Logistic Regression)",
+            "what": f"Skor model Logistic Regression {max_prob}% (ambang P90 historis)",
             "where": f"Kabupaten Sintang (Grid GloFAS {glofas_lat:.3f}, {glofas_lon:.3f})",
             "when": "Horizon prediksi H+1 s.d. H+3",
             "impact": f"Debit saat ini {debit_now:,} m3/s • Cuaca: {rain_desc}",
@@ -441,7 +448,7 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
             "label": "PostGIS Live",
             "overallStatus": overall_status,
             "decisionHeadline": f"Status Operasional {overall_status} — Kab. Sintang (PostGIS Live)",
-            "decisionSub": f"Muka air node SIMULASI {water_cm:.1f} cm | Probabilitas 3 hari model RF {max_prob}%.",
+            "decisionSub": f"Muka air node SIMULASI {water_cm:.1f} cm | Probabilitas 3 hari model LogReg {max_prob}%.",
             "waterDeltaText": "Live PostGIS",
             "rain24hMm": rain_24h,
             "rainDesc": rain_desc,
