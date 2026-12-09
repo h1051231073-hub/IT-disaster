@@ -3,7 +3,7 @@
  */
 
 import { getDashboardSnapshot, fetchLiveDashboardSnapshot, formatClockWIB } from './data-service.js';
-import { KapuasMapController } from './map.js';
+import { KapuasMapController } from './map.js?v=8';
 import { renderEdgeWaterChart, renderForecastChart } from './charts.js';
 
 const SEVERITY_META = {
@@ -89,7 +89,7 @@ function activateLiveMode(snapshot) {
         state.liveSnapshot = refreshed.snapshot;
         renderAll(false);
       }
-    }, 15000);
+    }, 3000);
   }
 }
 
@@ -268,7 +268,7 @@ function renderKpis(snapshot) {
       sevClass: `sev-${probSev}`,
       label: 'Prediksi Banjir 3 Hari',
       tagType: 'mock',
-      tagText: 'Model RF',
+      tagText: 'Model LogReg',
       value: `${computed.maxProb}%`,
       delta: `${computed.debitNow.toLocaleString('id-ID')} m³/s`,
       deltaClass: computed.maxProb >= 75 ? 'up-crit' : computed.maxProb >= 50 ? 'up-warn' : computed.maxProb >= 30 ? 'watch' : 'stable',

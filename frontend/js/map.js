@@ -203,16 +203,16 @@ export class KapuasMapController {
 
     const glofasIcon = L.divIcon({
       className: 'ews-marker-wrap',
-      html: `<div class="ews-pin glofas-pin">■ GloFAS: ${computed.maxProb}% (3h)</div>`,
-      iconSize: [140, 26],
-      iconAnchor: [70, 13]
+      html: `<div class="ews-pin glofas-pin">■ GloFAS · peluang ${computed.maxProb}% (3 hari)</div>`,
+      iconSize: [220, 26],
+      iconAnchor: [110, 13]
     });
 
     L.marker([g.lat, g.lng], { icon: glofasIcon })
       .bindPopup(
         `<strong>${g.label}</strong><br>` +
-        `Debit saat ini (Mock): <strong>${computed.debitNow.toLocaleString('id-ID')} m³/s</strong> (P90: ${region.dischargeP90.toLocaleString('id-ID')} m³/s)<br>` +
-        `Probabilitas 3 hari (RF): <strong>H+1 ${scenario.prob3d.h1}% | H+2 ${scenario.prob3d.h2}% | H+3 ${scenario.prob3d.h3}%</strong><br>` +
+        `Debit saat ini: <strong>${computed.debitNow.toLocaleString('id-ID')} m³/s</strong> (P90: ${region.dischargeP90.toLocaleString('id-ID')} m³/s)<br>` +
+        `Peluang melewati P90 dalam 3 hari (LogReg, hari t): <strong>${scenario.prob3d.h1}%</strong><br><small>Prakiraan t+1: ${scenario.prob3d.h2}% · t+2: ${scenario.prob3d.h3}% (belum dievaluasi)</small><br>` +
         `<small>Catatan jujur: resolusi sel GloFAS ±5 km bisa bergeser dari alur sungai nyata.</small>`
       )
       .addTo(this.layers.glofas);
@@ -230,7 +230,7 @@ export class KapuasMapController {
       const marker = L.marker([f.lat, f.lng], { icon: facIcon })
         .bindPopup(
           `<strong>${f.name}</strong><br>` +
-          `Jenis: ${f.type} (OSM Mock)<br>` +
+          `Jenis: ${f.type} (OSM)<br>` +
           `Jarak <code>ST_DWithin</code>: <strong>${f.distanceM} meter</strong><br>` +
           `Kapasitas: ${f.capacity} • Status: ${f.readiness}`
         );

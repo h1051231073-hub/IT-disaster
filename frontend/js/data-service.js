@@ -150,7 +150,7 @@ function buildAlerts(region, scenario) {
       trackLabel: 'Prediksi 3 Hari',
       aggregation: 'Melewati ambang 0,50',
       title: `Peluang Banjir 3 Hari ${maxProb}%`,
-      what: `Model RF memprediksi peluang ${maxProb}% melewati P90`,
+      what: `Model LogReg memprediksi peluang ${maxProb}% melewati P90`,
       where: `Kota Sintang (Sel GloFAS ±5 km)`,
       when: `Puncak H+2 • Hujan ${scenario.rain24hMm} mm`,
       impact: `Risiko perluasan ke ${secondaryVillage.name} (akses ${primaryFacility.name})`,

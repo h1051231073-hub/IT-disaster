@@ -34,3 +34,13 @@ __pycache__/
 
 *.db-shm
 *.db-wal
+
+# cadangan dan berkas sementara
+*.bak
+*.bak[0-9]
+backup/*.sql
+backup/*.dump
+backup/*.zip
+.cloudflared/
+*.pem
+*.cert

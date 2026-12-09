@@ -20,6 +20,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
+import socket
 import sys
 from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
@@ -58,6 +60,58 @@ def _age_minutes(dt_utc: datetime | None, now_utc: datetime) -> int:
     if dt_utc.tzinfo is None:
         dt_utc = dt_utc.replace(tzinfo=timezone.utc)
     return max(0, int((now_utc - dt_utc).total_seconds() // 60))
+
+
+def _is_mqtt_broker_online(host: str | None = None, port: int | None = None, timeout: float = 0.6) -> bool:
+    """Cek real-time apakah port TCP broker MQTT (default 127.0.0.1:1883) aktif."""
+    target_host = host or os.getenv("MQTT_HOST", "127.0.0.1")
+    target_port = port or int(os.getenv("MQTT_PORT", "1883"))
+    try:
+        with socket.create_connection((target_host, target_port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _read_edge_buffer_queue() -> dict:
+    """Membaca jumlah antrean P1/P2/P3 secara read-only dari edge/edge_buffer.db."""
+    db_path = ROOT_DIR / "edge" / "edge_buffer.db"
+    counts = {1: 0, 2: 0, 3: 0}
+    if db_path.exists():
+        conn = None
+        try:
+            uri = f"file:{db_path.as_posix()}?mode=ro"
+            conn = sqlite3.connect(uri, uri=True, timeout=0.5)
+            rows = conn.execute(
+                "SELECT priority, COUNT(*) FROM outbound_queue GROUP BY priority"
+            ).fetchall()
+            for prio, cnt in rows:
+                p_int = int(prio)
+                if p_int in counts:
+                    counts[p_int] = int(cnt)
+        except sqlite3.Error:
+            pass
+        finally:
+            if conn is not None:
+                conn.close()
+    p1, p2, p3 = counts[1], counts[2], counts[3]
+    total = p1 + p2 + p3
+    if total > 0:
+        note = (
+            f"Buffer lokal Edge aktif: {total} pesan tertahan di SQLite "
+            f"(P1 Alarm: {p1}, P2 Terbaru: {p2}, P3 Riwayat: {p3})."
+        )
+    else:
+        note = "Antrean SQLite Edge kosong — seluruh pesan telah mendapat PUBACK."
+    return {
+        "p1Alarm": p1,
+        "p1Max": max(5, p1),
+        "p2Latest": p2,
+        "p2Max": max(20, p2),
+        "p3History": p3,
+        "p3Max": max(100, p3),
+        "note": note,
+    }
 
 
 def _severity_rank(status: str) -> int:
@@ -288,7 +342,7 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
         dt = r[1]
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
-        wib_label = dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M")
+        wib_label = dt.astimezone(timezone(timedelta(hours=7))).strftime("%H:%M:%S")
         edge_series.append({"timeLabel": wib_label, "cm": round(float(r[3]), 1)})
     if not edge_series:
         edge_series = [{"timeLabel": "--:--", "cm": 0.0}]
@@ -309,9 +363,10 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
     if not forecast_series:
         forecast_series = [{"label": "--", "isForecast": False, "discharge": 0, "rainMm": 0}]
 
-    debit_now = round(float(glofas_rows[-1][1])) if glofas_rows else 0
-    glofas_lat = float(glofas_rows[-1][3]) if glofas_rows else 0.075
-    glofas_lon = float(glofas_rows[-1][4]) if glofas_rows else 111.475
+    glofas_now = next((r for r in reversed(glofas_rows) if r[0] <= today_date), glofas_rows[-1] if glofas_rows else None)
+    debit_now = round(float(glofas_now[1])) if glofas_now else 0
+    glofas_lat = float(glofas_now[3]) if glofas_now else 0.075
+    glofas_lon = float(glofas_now[4]) if glofas_now else 111.475
 
     # Model ML: dashboard memakai Logistic Regression (model terpilih, Bab 3)
     lr_pred = next((p for p in pred_rows if p[0] in ("logistic_regression", "logreg")), None)
@@ -336,7 +391,19 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
     overall_status = local_status if _severity_rank(local_status) <= _severity_rank(ml_status) else ml_status
 
     # Status kesegaran sumber data
-    mqtt_state = "ok" if (last_edge_dt and edge_age <= 3) else ("stale" if last_edge_dt else "down")
+    broker_online = _is_mqtt_broker_online()
+    if not broker_online:
+        mqtt_state = "down"
+        mqtt_label = "MQTT Edge: Terputus (Broker Offline)"
+    elif last_edge_dt and edge_age <= 3:
+        mqtt_state = "ok"
+        mqtt_label = "MQTT Edge: Aktif"
+    elif last_edge_dt:
+        mqtt_state = "stale"
+        mqtt_label = f"MQTT Edge: Tertunda ({edge_age} mnt)"
+    else:
+        mqtt_state = "down"
+        mqtt_label = "MQTT Edge: Terputus (Belum Ada Data)"
     glofas_info = ingest_map.get("glofas")
     glofas_age = _age_minutes(glofas_info[1] if glofas_info else None, now_utc)
     glofas_state = "ok" if (glofas_info and glofas_info[2] == "ok" and glofas_age <= 360) else ("stale" if glofas_info and glofas_info[1] else "down")
@@ -346,7 +413,13 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
     bmkg_state = "ok" if (bmkg_info and bmkg_info[2] == "ok" and bmkg_age <= 360) else ("stale" if bmkg_info and bmkg_info[1] else "down")
 
     degraded = None
-    if mqtt_state != "ok":
+    if mqtt_state == "down":
+        degraded = {
+            "title": "Koneksi Telemetri Edge (MQTT) Terputus",
+            "message": f"Broker MQTT tidak dapat dijangkau (offline). Data sensor simulasi terakhir masuk {edge_age} menit lalu; dashboard tetap menampilkan rekaman terakhir PostGIS.",
+            "canRecover": False,
+        }
+    elif mqtt_state != "ok":
         degraded = {
             "title": "Koneksi Telemetri Edge (MQTT) Tertunda / Putus",
             "message": f"Data sensor simulasi terakhir masuk {edge_age} menit lalu (atau belum ada data masuk). Dashboard tetap menampilkan rekaman terakhir PostGIS.",
@@ -378,7 +451,7 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
     if last_updated_dt.tzinfo is None:
         last_updated_dt = last_updated_dt.replace(tzinfo=timezone.utc)
 
-    rain_24h = round(float(glofas_rows[-1][2]), 1) if glofas_rows else 0.0
+    rain_24h = round(float(glofas_now[2]), 1) if glofas_now else 0.0
     rain_desc = f"{bmkg_latest[2]} ({bmkg_latest[0]})" if bmkg_latest else "Data hujan Open-Meteo/BMKG"
 
     alerts = []
@@ -455,7 +528,7 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
             "prob3d": prob3d,
             "mqttStatus": {
                 "state": mqtt_state,
-                "label": f"MQTT Edge: {'Aktif' if mqtt_state == 'ok' else f'Tertunda ({edge_age} mnt)'}",
+                "label": mqtt_label,
                 "ageMin": edge_age,
             },
             "postgisStatus": {"state": "ok", "label": f"PostGIS ({db_target}): Terhubung", "ageMin": 0},
@@ -469,18 +542,10 @@ def query_dashboard_from_postgis(db_target: str = "fog") -> dict:
                 "label": f"BMKG API: {'Segar' if bmkg_state == 'ok' else f'Cache/Tertunda ({bmkg_age} mnt)'}",
                 "ageMin": bmkg_age,
             },
-            "bufferQueue": {
-                "p1Alarm": 0,
-                "p1Max": 5,
-                "p2Latest": 0,
-                "p2Max": 20,
-                "p3History": 0,
-                "p3Max": 100,
-                "note": "Buffer lokal dikelola di perangkat edge (lihat log edge/SQLite saat putus link).",
-            },
+            "bufferQueue": _read_edge_buffer_queue(),
             "localAlarmText": f"Status Node Terakhir: {local_status} [SIMULASI]",
             "degradedBanner": degraded,
-            "lastUpdatedUtc": last_updated_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "lastUpdatedUtc": last_updated_dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
         "computed": {
             "waterCm": round(water_cm, 1),
